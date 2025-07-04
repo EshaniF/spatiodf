@@ -12,6 +12,8 @@ from torch_geometric.nn import GCNConv
 from torch_geometric.nn import GATConv
 from torch_geometric.utils import grid
 import argparse
+import os
+import csv
 
 def main(args):
     
@@ -93,6 +95,7 @@ def main(args):
         return sequences
 
     seq_length = args.seqlen  # How many grids to use as input
+    numrnnlyrs = args.rnnlayers  #Number of RNN layers in the model
     sequences = create_sequences(grid_sequence, seq_length)
     # Split the data into training and testing sets
     train_sequences, test_sequences = train_test_split(sequences, test_size=0.2, random_state=42)
@@ -108,26 +111,30 @@ def main(args):
     X_test, y_test = to_tensor(test_sequences)
 
     if args.modelname == 'cbilstm':
+        print('convbilstm')
         # Model initialization with BiLSTM
         input_channels = 1  # Each grid has 1 channel (density)
         hidden_channels = 32  # Number of hidden units in the LSTM
         kernel_size = (2, 2)  # Kernel size for convolution (though not directly used in this implementation)
-        model = ConvBiLSTM(input_channels, hidden_channels, kernel_size, seq_length, grid_size)
+        model = ConvBiLSTM(input_channels, hidden_channels, kernel_size, seq_length, grid_size, numrnnlyrs)
     
     if args.modelname == 'clstm':
+        print('convlstm')
         # Model initialization
         input_channels = 1  # Each grid has 1 channel (density)
         hidden_channels = 32  # Number of hidden units in the LSTM
         kernel_size = (2, 2)  # Kernel size for convolution
-        model = ConvLSTM(input_channels, hidden_channels, kernel_size, seq_length, grid_size)
+        model = ConvLSTM(input_channels, hidden_channels, kernel_size, seq_length, grid_size, numrnnlyrs)
 
     if args.modelname == 'cgru':
+        print('convgru')
         input_channels = 1  # Each grid has 1 channel (density)
         hidden_channels = 32  # Number of hidden units in the LSTM
         kernel_size = (2, 2)  # Kernel size for convolution
-        model = ConvGRU(input_channels, hidden_channels, kernel_size, seq_length, grid_size)
+        model = ConvGRU(input_channels, hidden_channels, kernel_size, seq_length, grid_size, numrnnlyrs)
 
     if args.modelname == 'stgat':
+        print('stgat')
         def create_grid_edge_index(grid_size):
             rows, cols = grid_size
             # edge_index, _ = grid(rows, cols)
@@ -140,9 +147,10 @@ def main(args):
 
         input_channels = 1
         hidden_channels = 32
-        model = STGAT(input_channels, hidden_channels, seq_length, grid_size, edge_index)
+        model = STGAT(input_channels, hidden_channels, seq_length, grid_size, edge_index, numrnnlyrs)
 
     if args.modelname == 'stgcn':
+        print('stgcn')
         def create_grid_edge_index(grid_size):
             rows, cols = grid_size
             # edge_index, _ = grid(rows, cols)
@@ -155,7 +163,7 @@ def main(args):
 
         input_channels = 1
         hidden_channels = 32
-        model = STGCN(input_channels, hidden_channels, seq_length, grid_size, edge_index)
+        model = STGCN(input_channels, hidden_channels, seq_length, grid_size, edge_index, numrnnlyrs)
 
     # Loss function and optimizer
     criterion = nn.MSELoss()
@@ -236,6 +244,17 @@ def main(args):
     mae, mse, rmse, r2_score = evaluate_model(model, X_test, y_test)
     mae, mse, rmse, r2_score
 
+    filename = 'results' + ".csv"
+    if os.path.isfile(filename) == False:# If the file does not exist, create it
+        with open (filename,'w', newline='') as f:
+            fieldnames=['Model','seq_length','Num_RNN_layers','mae','mse','rmse','rsquared']
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
+    with open (filename,'a', newline='') as f:
+        writer = csv.writer(f)
+        row={'Model':args.modelname,'seq_length':args.seqlen,'Num_RNN_layers':args.rnnlayers,'mae':mae,'mse':mse, 'rmse':rmse,'rsquared':r2_score}
+        writer.writerow(row.values())
+
     # Visualization of one prediction vs ground truth
     with torch.no_grad():
         prediction = model(X_test[0].unsqueeze(0).unsqueeze(2))
@@ -306,6 +325,7 @@ if __name__ == "__main__":
                        help='Model architecture choice')
     # parser.add_argument('--gridsize', nargs=2, type=int, help='Grid size as two integers')
     parser.add_argument("--seqlen", type=int, default=7, help="sequence length")
+    parser.add_argument("--rnnlayers", type=int, default=2, help="number of rnn layers")
 
     args = parser.parse_args()
 

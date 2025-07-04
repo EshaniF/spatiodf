@@ -10,10 +10,10 @@ from torch_geometric.nn import GATConv
 
 
 class ConvLSTM(nn.Module):
-    def __init__(self, input_channels, hidden_channels, kernel_size, seq_length, grid_size):
+    def __init__(self, input_channels, hidden_channels, kernel_size, seq_length, grid_size, numrnnlyrs):
         super(ConvLSTM, self).__init__()
         self.hidden_channels = hidden_channels
-        self.conv_lstm = nn.LSTM(input_channels * grid_size[0] * grid_size[1], hidden_channels, num_layers=2)
+        self.conv_lstm = nn.LSTM(input_channels * grid_size[0] * grid_size[1], hidden_channels, num_layers=numrnnlyrs)
         self.fc = nn.Linear(hidden_channels, input_channels * grid_size[0] * grid_size[1])
         self.grid_size = grid_size
         self.input_channels = input_channels
@@ -30,10 +30,10 @@ class ConvLSTM(nn.Module):
         return out
     
 class ConvGRU(nn.Module):
-    def __init__(self, input_channels, hidden_channels, kernel_size, seq_length, grid_size):
+    def __init__(self, input_channels, hidden_channels, kernel_size, seq_length, grid_size, numrnnlyrs):
         super(ConvGRU, self).__init__()
         self.hidden_channels = hidden_channels
-        self.conv_gru = nn.GRU(input_channels * grid_size[0] * grid_size[1], hidden_channels, num_layers=3)
+        self.conv_gru = nn.GRU(input_channels * grid_size[0] * grid_size[1], hidden_channels, num_layers=numrnnlyrs)
         self.fc = nn.Linear(hidden_channels, input_channels * grid_size[0] * grid_size[1])
         self.grid_size = grid_size
         self.input_channels = input_channels
@@ -50,7 +50,7 @@ class ConvGRU(nn.Module):
         return out
     
 class ConvBiLSTM(nn.Module):
-        def __init__(self, input_channels, hidden_channels, kernel_size, seq_length, grid_size):
+        def __init__(self, input_channels, hidden_channels, kernel_size, seq_length, grid_size, numrnnlyrs):
             super(ConvBiLSTM, self).__init__()
             self.hidden_channels = hidden_channels
             # Replace the regular LSTM with a Bidirectional LSTM
@@ -59,7 +59,7 @@ class ConvBiLSTM(nn.Module):
                 hidden_size=hidden_channels,
                 batch_first=False,  # Keep same as original (seq, batch, feature)
                 bidirectional=True, 
-                num_layers=2  # Enable bidirectional processing
+                num_layers=numrnnlyrs  # Enable bidirectional processing
             )
             # Adjust the fully connected layer to handle output from both directions
             self.fc = nn.Linear(hidden_channels * 2, input_channels * grid_size[0] * grid_size[1])
@@ -91,7 +91,7 @@ class ConvBiLSTM(nn.Module):
             return out
         
 class STGAT(nn.Module):
-    def __init__(self, input_channels, hidden_channels, seq_length, grid_size, edge_index, heads=2):
+    def __init__(self, input_channels, hidden_channels, seq_length, grid_size, edge_index,numrnnlyrs, heads=2):
         super(STGAT, self).__init__()
         self.hidden_channels = hidden_channels
         self.seq_length = seq_length
@@ -104,7 +104,7 @@ class STGAT(nn.Module):
         self.gat2 = GATConv(hidden_channels * heads, hidden_channels, heads=1, concat=False)
 
         # Temporal modeling with GRU
-        self.gru = nn.GRU(hidden_channels, hidden_channels, num_layers=2)
+        self.gru = nn.GRU(hidden_channels, hidden_channels, num_layers=numrnnlyrs)
         self.norm = nn.LayerNorm(hidden_channels)
         self.dropout = nn.Dropout(0.2)
 
@@ -135,7 +135,7 @@ class STGAT(nn.Module):
         return out
     
 class STGCN(nn.Module):
-    def __init__(self, input_channels, hidden_channels, seq_length, grid_size, edge_index):
+    def __init__(self, input_channels, hidden_channels, seq_length, grid_size, edge_index, numrnnlyrs):
         super(STGCN, self).__init__()
         self.hidden_channels = hidden_channels
         self.seq_length = seq_length
@@ -147,7 +147,7 @@ class STGCN(nn.Module):
         self.relu = nn.ReLU()
         self.gcn2 = GCNConv(hidden_channels, hidden_channels)
         # Temporal model
-        self.gru = nn.GRU(hidden_channels, hidden_channels, num_layers=2)
+        self.gru = nn.GRU(hidden_channels, hidden_channels, num_layers=numrnnlyrs)
         self.norm = nn.LayerNorm(hidden_channels)
         self.dropout = nn.Dropout(0.2)
         # Output projection
