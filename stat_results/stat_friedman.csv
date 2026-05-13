@@ -1,0 +1,5 @@
+Metric,Chi2_statistic,p_value,Significant,Interpretation
+MAE,5.8,0.2146,False,No significant difference
+MSE,8.3544,0.0794,False,No significant difference
+RMSE,8.6,0.0719,False,No significant difference
+R2,8.6,0.0719,False,No significant difference
