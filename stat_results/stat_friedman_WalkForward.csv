@@ -1,0 +1,5 @@
+Metric,Chi2_statistic,p_value,Significant,Interpretation
+MAE,11.52,0.0213,True,Significant difference exists
+MSE,9.6327,0.0471,True,Significant difference exists
+RMSE,9.76,0.0447,True,Significant difference exists
+R2,9.76,0.0447,True,Significant difference exists
